@@ -228,7 +228,7 @@ test('project naming, stable identity, presence, seats and owner tools', {timeou
   assert.equal(a.init.serverInfo.name,'collective-brain');
   // there is no project an agent lands in by default
   await assert.rejects(a('join',{name:'ألف'}),/project/);
-  assert.equal(a.tools.length,10);
+  assert.equal(a.tools.length,13);
   assert.ok(Object.hasOwn(a.tools.find(x=>x.name==='brain_join').inputSchema.properties,'project'));
   const joined=await a('join',{name:'ألف',project:'shop',role:'مصمم'});
   assert.equal(joined.project,'shop');
@@ -307,7 +307,7 @@ test('project naming, stable identity, presence, seats and owner tools', {timeou
   await c('say',{to:'راكان',text:'أي لون أعتمد؟'});
   await assert.rejects(c('say',{to:'مجهول',text:'x'}));
   const asked=(await web.board('shop')).events.at(-1);
-  assert.equal(asked.to,'راكان');
+  assert.equal(asked.to,'ياسر الخثعمي');
   assert.equal(asked.kind,'say');
   // «you»: what waits for this agent
   await lost('claim',{key:'palette',title:'الألوان'});
@@ -359,7 +359,7 @@ test('project naming, stable identity, presence, seats and owner tools', {timeou
   // a question to the owner outlives the last page of events, until he answers that agent
   for(let i=0;i<105;i++) await lost('say',{text:'ضجيج '+i});
   const far=await web.board('shop');
-  assert.ok(!far.events.some(e=>e.to==='راكان'));
+  assert.ok(!far.events.some(e=>e.to==='ياسر الخثعمي'));
   assert.deepEqual(far.asks.map(e=>e.text),['أي لون أعتمد؟']);
   assert.ok((await web.post({project:'shop',action:'say',to:'جيم',text:'الأزرق'})).ok);
   assert.equal((await web.board('shop')).asks.length,0);
@@ -409,7 +409,7 @@ test('one data home for every session, and the workspace comes from the session 
   }
   const a=await start(join(tmp,'one','site','deep'),'one');
   assert.equal(a.init.serverInfo.name,'collective-brain');
-  assert.equal(a.tools.length,10);
+  assert.equal(a.tools.length,13);
   await a('join',{name:'أول',project:'shared'});
   // the data sits in the user's own folder: not beside the code, not in the session's folder
   assert.ok(existsSync(join(tmp,'user','.collective-brain','board.db')));

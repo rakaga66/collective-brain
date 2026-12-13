@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {board,projects,review,preview,home} from './brain.mjs';
+import {board,projects,review,preview,home,memoryFiles} from './brain.mjs';
 import {links,openLink} from './links.mjs';
 import {build} from './build.mjs';
 
@@ -43,13 +43,14 @@ export async function route(req,res,url,send) {
         if(file.endsWith('.woff2')) res.setHeader('Cache-Control','private, max-age=86400');
         return binary(types[path.extname(file)],fs.readFileSync(file));
       }
+      if(page==='/api/brain/memory')return send(res,200,memoryFiles(url.searchParams.get('project')));
       if(page==='/api/brain') {
         const id=url.searchParams.get('project')||url.searchParams.get('room');
         if(!id) return send(res,400,{error:'اكتب معرّف المشروع في project'});
         return send(res,200,board(id));
       }
       // what this server is: the launcher compares «build» with the code on disk, the board shows clients the real paths
-      if(page==='/api/brain/meta') return send(res,200,{name:'collective-brain',build,pid:process.pid,started,home,mcp:path.join(here,'brain-mcp.mjs'),node:process.version});
+      if(page==='/api/brain/meta') return send(res,200,{name:'collective-brain',build,pid:process.pid,started,home,mcp:path.join(here,'brain-mcp.mjs'),node:process.version,executable:process.execPath});
       if(page==='/api/brain/projects') return send(res,200,{projects:projects()});
       if(page==='/api/links') return send(res,200,{links:links()});
       if(page.startsWith('/api/brain/preview/')) {

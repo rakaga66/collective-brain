@@ -2,7 +2,7 @@
 // means the same). Everything shown is read from /api/brain; every change is one POST the server validates.
 const $=id=>document.getElementById(id);
 const SVG='http://www.w3.org/2000/svg';
-const OWNER='راكان';
+const OWNER='ياسر الخثعمي';
 const params=new URLSearchParams(location.search);
 const project=params.get('project')||params.get('room')||'';
 const store={
@@ -183,11 +183,12 @@ function invitation(seat,p) {
     ...(role?['دورك: '+role]:[]),
     '',
     '1. استدعِ brain_join من خادم collective-brain بهذه القيم: name="'+seat.name+'"، '+(role?'role="'+role+'"، ':'')+'project="'+p.id+'". احتفظ بـ you.token اللي يرجع لك عشان ترجع بنفس الاسم لو انقطعت الجلسة.',
-    '2. استدعِ brain_sync واقرأ مهام الفريق وحقل you.',
+    '2. اقرأ brief وyou، ثم استخدم brain_memory للقسم المطلوب من plan وproject وpreferences وhandoff. راجع brain_sync.',
     seat.task
       ? '3. مهمتك الأولى مسندة لك بالمعرّف '+seat.task.key+': '+seat.task.title+'. أعلن خطتك بـ brain_say قبل ما تبدأ.'
       : '3. احجز مهمتك بـ brain_claim قبل ما تبدأ، وأعلن خطتك بـ brain_say.',
     '4. كل تنسيقك مع الوكلاء عبر أدوات brain_* فقط، وراجع brain_sync عند كل مرحلة. لو تحتاج قراري اكتب لي بـ brain_say مع قيمة to الخاصة بصاحب المشروع في وصف الأداة.',
+    'حدّث brain_checkpoint بخطة كاملة بصيغة Markdown تتضمن مربعات اختيار للخطوات المكتملة والمتبقية، والأدوات والملفات والنتائج والتحقق والخطوة التالية عند كل مرحلة وقبل نهاية الجلسة. عند التسليم لوكيل آخر استخدم release=true مع next. لا تسجل أسرارًا.',
     '5. قبل التنفيذ استلم المدخلات والتصميم المعتمد بـ brain_inputs، وسلّم نتائجك بـ brain_finish ثم اقترح ربطها بـ brain_link.',
     '',
     'لو أدوات brain_* ما ظهرت عندك قل لي ولا تكمل.'
@@ -205,15 +206,16 @@ function parts(node,items) {
 }
 function client(kind) {
   const file=meta.mcp.replaceAll('\\','/');
+  const exe=meta.executable.replaceAll('\\','/');
   if(kind==='claude') return {
     note:['شغّل هذا الأمر مرة وحدة في الطرفية، ويصير الخادم متاحًا لـ Claude Code في كل مجلداتك. تأكد بعدها من قائمة ',code('/mcp'),' داخل الجلسة:'],
-    text:'claude mcp add --scope user collective-brain -- node "'+file+'"'};
+    text:'claude mcp add --scope user collective-brain -- "'+exe+'" "'+file+'"'};
   if(kind==='codex') return {
     note:['أضف هذا في ملف ',code('~/.codex/config.toml'),' أو ملف ',code('.codex/config.toml'),' داخل المشروع، وتأكد بعدها بالأمر ',code('codex mcp get collective-brain'),' إن الخادم ظاهر:'],
-    text:'[mcp_servers.collective-brain]\ncommand = "node"\nargs = ["'+file+'"]\nenv_vars = ["CODEX_THREAD_ID", "BRAIN_IDENTITY"]'};
+    text:'[mcp_servers.collective-brain]\ncommand = "'+exe+'"\nargs = ["'+file+'"]\nenv_vars = ["CODEX_THREAD_ID", "BRAIN_IDENTITY"]'};
   return {
     note:['Cursor وAntigravity وClaude Desktop وأي عميل يقرأ ',code('mcpServers'),' من ملف إعداد: أضف هذا فيه ثم أعد تشغيل العميل.'],
-    text:JSON.stringify({mcpServers:{'collective-brain':{command:'node',args:[file]}}},null,2)};
+    text:JSON.stringify({mcpServers:{'collective-brain':{command:exe,args:[file]}}},null,2)};
 }
 async function openConnect() {
   try { await loadMeta(); } catch(e) { return toast(e.message,true); }
@@ -398,13 +400,14 @@ async function loadShortcuts() {
 
 // ---------- a project's room ----------
 function setView(v) {
-  if(!['team','designs','links','log'].includes(v)) v='team';
+  if(!['team','designs','links','memory','log'].includes(v)) v='team';
   $('room').dataset.view=v;
   for(const b of $('nav').children) b.dataset.view===v ? b.setAttribute('aria-current','page') : b.removeAttribute('aria-current');
   history.replaceState(null,'',location.pathname+location.search+(v==='team'?'':'#'+v));
   fitLog();
   if(v==='log') $('events').scrollTop=$('events').scrollHeight;
   // opening the designs is what clears «new designs»
+  if(v==='memory'&&current)showMemory(current);
   if(v==='designs' && current) display(current,false);
 }
 function badge(id,n) {
@@ -685,7 +688,62 @@ function draw(part,data,fn) {
   drawn[part]=same;
   fn();
 }
+let memoryVersion=-1, memoryDocs=null, requestId=0, draft=null;
+const prefForm=$('preferences');
+const profile=s=>[s.goal||'',s.preferences||''];
+function fillProfile(){
+  if(!current)return;
+  [$('goal').value,$('taste').value]=profile(current);
+  draft=null;
+  fail(prefForm).hidden=true;
+}
+prefForm.oninput=()=>{draft??=JSON.stringify(profile(current));};
+prefForm.onreset=e=>{e.preventDefault();fillProfile();};
+prefForm.onsubmit=async e=>{
+  e.preventDefault();
+  if(!current?.exists)return;
+  if(draft && draft!==JSON.stringify(profile(current))){
+    fail(prefForm).textContent='تغيّرت التفضيلات في نافذة أخرى. انسخ تعديلاتك واستعد المحفوظ قبل الدمج.';
+    fail(prefForm).hidden=false;return;
+  }
+  if(await post('preferences',{goal:$('goal').value,preferences:$('taste').value},{version:current.version,report:fail(prefForm)})){
+    fillProfile();toast('حُفظت التفضيلات للجلسات القادمة');
+  }
+};
+function printDoc(){
+  $('mem-doc').textContent=memoryDocs?.[$('section').value]||'';
+}
+$('section').onchange=printDoc;
+$('save-md').onclick=()=>{
+  if(!memoryDocs)return;
+  const a=document.createElement('a');
+  a.download=project+'-'+$('section').value+'.md';
+  a.href=URL.createObjectURL(new Blob([$('mem-doc').textContent],{type:'text/markdown;charset=utf-8'}));
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
+$('copy-brief').onclick=()=>{if(memoryDocs)copy(memoryDocs.handoff);};
+async function showMemory(s){
+  if(!draft)fillProfile();
+  if(memoryVersion===s.version)return;
+  const serial=++requestId;
+  const ready=s.tasks.filter(t=>t.available&&t.status==='working');
+  $('available').replaceChildren(...ready.map(t=>{
+    const box=el('div',null,'mem-offer');
+    box.append(el('strong',t.title+' · جاهزة للاستلام'),el('p',t.memo?.next||''),button('نسخ دعوة الاستلام','btn sm',()=>copy('اتصل بخادم collective-brain عبر brain_join مع project='+project+' واسم جديد لك، واقرأ brief. استلم المهمة بـ brain_resume مع key='+t.key+' ثم brain_inputs وراجع brain_memory لقسمي plan وpreferences. حدّث brain_checkpoint عند كل مرحلة.')));
+    return box;
+  }));
+  $('copy-brief').disabled=$('save-md').disabled=true;
+  prefForm.querySelector('button[type=submit]').disabled=!s.exists;
+  if(!s.exists){$('mem-doc').textContent='أنشئ المشروع لحفظ الذاكرة.';return;}
+  try{
+    const res=await getJSON('/api/brain/memory?project='+encodeURIComponent(project));
+    if(serial!==requestId)return;
+    memoryDocs=res.documents;memoryVersion=res.version;
+    printDoc();$('copy-brief').disabled=$('save-md').disabled=false;
+  }catch(e){if(serial===requestId)$('mem-doc').textContent=e.message;}
+}
 function display(s,first) {
+  if($('room').dataset.view==='memory')showMemory(s);
   const name=s.title||s.project;
   $('project-name').textContent=name;
   $('project-id').textContent=s.project;

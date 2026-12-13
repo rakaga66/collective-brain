@@ -5,10 +5,14 @@ import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import {publish,brief,checkpoint,recall,documents} from './memory.mjs';
+const portable=path.join(import.meta.dirname,'portable.flag');
+const bundled=fs.existsSync(portable);
+const base=path.dirname(path.dirname(portable));
 
 // A project is stored under the key «room», its first name: clients written then still send that word, and data
 // from then is read as it is. So every field added since is optional and nothing already written is renamed.
-const OWNER='راكان', SYSTEM='النظام';
+const OWNER='ياسر الخثعمي', SYSTEM='النظام';
 const hash = value => createHash('sha256').update(value).digest('hex');
 // The workspace is the folder an agent works in: its client starts this process there. The files an agent names (a
 // preview, a stylesheet, a page) are read from it and its handoffs are written in it. A session opened in a
@@ -31,7 +35,7 @@ function workspace() {
 }
 export const root = workspace();
 // One place for the data, wherever the code sits and whichever folder a session starts in.
-export const home = path.resolve(process.env.BRAIN_HOME || path.join(os.homedir(),'.collective-brain'));
+export const home = path.resolve(process.env.BRAIN_HOME || (bundled?path.join(base,'Data'):path.join(os.homedir(),'.collective-brain')));
 fs.mkdirSync(home,{recursive:true,mode:0o700});
 const db = new DatabaseSync(path.join(home,'board.db'));
 db.exec('PRAGMA busy_timeout=8000; CREATE TABLE IF NOT EXISTS rooms(name TEXT PRIMARY KEY, state TEXT); CREATE TABLE IF NOT EXISTS previews(id TEXT PRIMARY KEY, data BLOB, mime TEXT); CREATE TABLE IF NOT EXISTS presence(room TEXT, name TEXT, at TEXT, PRIMARY KEY(room,name))');
@@ -56,10 +60,16 @@ function clean(value) {
   return name;
 }
 const fold = name => name.normalize('NFKD').replace(/\p{Mn}/gu,'').replaceAll(TATWEEL,'').toLowerCase();
-const reserved = name => [OWNER,SYSTEM].some(x=>fold(x)===fold(name));
+const reserved = name => [OWNER,SYSTEM,'راكان'].some(x=>fold(x)===fold(name));
 function load(room) {
   const row=get.get(key(room));
-  return row ? JSON.parse(row.state) : {room,version:0,agents:[],tasks:[],links:[],designs:[],events:[]};
+  if(!row)return {room,version:0,agents:[],tasks:[],links:[],designs:[],events:[]};
+  const s=JSON.parse(row.state);
+  for(const e of s.events){
+    if(e.from==='راكان')e.from=OWNER;
+    if(e.to==='راكان')e.to=OWNER;
+  }
+  return s;
 }
 // Serialize read-modify-write across independent stdio servers and the local owner's board.
 function change(room,fn) {
@@ -69,6 +79,7 @@ function change(room,fn) {
     const result=fn(s);
     s.version++;
     save.run(room,JSON.stringify(s));
+    publish(home,s);
     db.exec('COMMIT');
     return result;
   } catch(e) { db.exec('ROLLBACK'); throw e; }
@@ -140,6 +151,11 @@ function mine(s,who) {
       return (pack.design || Object.keys(pack.inputs).length) && t.receipt!==hash(JSON.stringify(pack));
     }).map(t=>t.key)};
 }
+export function memoryFiles(room) {
+  const s=load(room);
+  check(s.version,'المشروع غير موجود');
+  return {version:s.version,documents:documents(s)};
+}
 export function board(room) {
   const s=load(room);
   return {...view(s),asks:asks(s),exists:!!get.get(room),rooms:db.prepare('SELECT name FROM rooms ORDER BY name').all().map(x=>x.name)};
@@ -174,6 +190,7 @@ function start(s,owner,args,assigned=false) {
 }
 function say(s,who,args) {
   // an agent may write to the owner; everyone else it names has to be a member
+  if(args.to==='راكان')args={...args,to:OWNER};
   if(args.to && !(who!==OWNER && args.to===OWNER)) agent(s,args.to);
   event(s,who,str(args.text,2000),args.to||null,'say');
   return {version:s.version+1};
@@ -193,6 +210,14 @@ export function review(args) {
         event(s,OWNER,s.archived?'أرشف المشروع':'أرجع المشروع من الأرشيف');
         return {project:s.room,archived:!!s.archived};
       }
+      case 'preferences': {
+        for(const f of ['goal','preferences']){
+          if(typeof args[f]!=='string'||args[f].length>3000||args[f].includes('\0')) throw Error('تحقق من طول النص');
+          s[f]=args[f].trim();
+        }
+        event(s,OWNER,'حدّث تعريف المشروع وتفضيلاته');
+        return {saved:true};
+      }
       case 'assign': return start(s,args.owner,args,true);
       case 'transfer': {
         const t=active(s,args.target);
@@ -206,12 +231,13 @@ export function review(args) {
           }
         }
         t.owner=args.owner;
+        delete t.available; t.updated=s.version+1;
         delete t.receipt;
         return t;
       }
       case 'cancel': {
         const t=active(s,args.target);
-        t.status='cancelled';
+        t.status='cancelled'; delete t.available;
         for(const link of s.links) if(link.target===t.key && link.status==='pending') link.status='rejected';
         event(s,OWNER,'ألغى مهمة '+t.key,t.owner,'task');
         return t;
@@ -276,7 +302,7 @@ export function review(args) {
         check(!d.archived,'التصميم مستبعد. أرجعه للمقارنة أول');
         const t=active(s,args.target);
         check(t.design!==d.id,'هذا التصميم معتمد للمهمة');
-        t.design=d.id;
+        t.design=d.id; t.chosenAt=s.version+1;
         delete t.receipt;
         event(s,OWNER,'اعتمد «'+d.title+'» من '+d.author+' لمهمة '+t.key,t.owner,'design');
         return {task:t.key,owner:t.owner,design:d.id};
@@ -343,18 +369,18 @@ function materialize(s,t) {
 function linkedPage(args,cssFile) {
   const page=str(args.outputs?.page,500);
   const html=readFile(page,/\.html?$/i,4*1024*1024);
-  const parsed=spawnSync(process.platform==='win32'?'python':'python3',
+  const parsed=spawnSync(bundled?path.join(base,'Runtime','python','python.exe'):process.platform==='win32'?'python':'python3',
     ['-I','-S',fileURLToPath(new URL('./stylesheet.py',import.meta.url))],
     {input:html,encoding:'utf8',timeout:4000,windowsHide:true});
   check(parsed.status===0,'تعذّر فحص HTML. تحقق من Python 3 وترميز UTF-8');
-  const {base,styles}=JSON.parse(parsed.stdout);
+  const {base:htmlBase,styles}=JSON.parse(parsed.stdout);
   const site=fs.realpathSync(path.resolve(root,args.siteRoot||'.'));
   const relative=path.relative(site,fs.realpathSync(path.resolve(root,page)));
   const sitePath=path.relative(root,site);
   check(![sitePath,relative].some(p=>p.startsWith('..')||path.isAbsolute(p)),'تحقق من جذر الموقع');
   const origin='https://site.invalid';
   const address=origin+'/'+relative.split(path.sep).map(encodeURIComponent).join('/');
-  const parent=base ? new URL(base,address) : address;
+  const parent=htmlBase ? new URL(htmlBase,address) : address;
   check(styles.some(href=>{
     try {
       const target=new URL(href,parent);
@@ -382,6 +408,9 @@ function finish(s,t,args) {
   const out=args.outputs;
   check(out && typeof out==='object' && !Array.isArray(out) && Object.keys(out).length && JSON.stringify(out).length<=64000,'أرسل مخرجات JSON بمفاتيح مسماة');
   Object.keys(out).forEach(key);
+  if(t.memo?.plan)check(!t.memo.plan.split('\n').some(line=>line.trim()&&!/^(?:[-*]\s*)?\[[xX-]\]/.test(line.trim())),'راجع خطة المهمة وحدّث الخطوات المكتملة عبر brain_checkpoint');
+  t.updated=s.version+1;
+  delete t.available;
   t.status='done';
   t.outputs=out;
   event(s,t.owner,'أنهى '+t.key+' · '+Object.keys(out).join('، '),null,'task');
@@ -398,7 +427,7 @@ export function session(identity) {
       const me=s.agents.find(a=>a.name===who);
       if(me?.identity===fingerprint) return;
       who=room=undefined;
-      throw Error(me ? 'اسمك صار عند جلسة ثانية. لو أنت صاحبه انضم بـ brain_join مع token' : 'راكان أخرج اسمك من المشروع');
+      throw Error(me ? 'اسمك صار عند جلسة ثانية. لو أنت صاحبه انضم بـ brain_join مع token' : 'المالك أخرج اسمك من المشروع');
     };
     if(tool==='join') {
       const name=clean(args.name), selected=key(check(args.project||args.room,'اكتب معرّف المشروع في project'));
@@ -408,7 +437,7 @@ export function session(identity) {
         if(old) {
           // the same session, a name the owner freed, or the token this name was given at its first join
           check(old.identity===fingerprint || old.identity===null || (old.token && args.token===old.token),
-            'الاسم مستخدم في جلسة أخرى. أرسل token اللي رجع لك عند أول انضمام، أو اطلب من راكان «إعادة ربط» من اللوحة');
+            'الاسم مستخدم في جلسة أخرى. أرسل token اللي رجع لك عند أول انضمام، أو اطلب من المالك «إعادة ربط» من اللوحة');
           if(old.identity!==fingerprint) {
             old.identity=fingerprint;
             event(s,name,'رجع من جلسة جديدة',null,'join');
@@ -416,7 +445,7 @@ export function session(identity) {
           return old.token ??= randomUUID();
         }
         const seat=seats(s).find(i=>i.name===name);
-        check(seat || !(s.removed||[]).includes(name),'راكان أخرج هذا الاسم من المشروع. يرجع بمقعد جديد من اللوحة');
+        check(seat || !(s.removed||[]).includes(name),'المالك أخرج هذا الاسم من المشروع. يرجع بمقعد جديد من اللوحة');
         check(!alike(s,name),'فيه عضو باسم يشبه هذا الاسم. اختر اسمًا يتميز');
         if(seat) {
           s.invites=seats(s).filter(i=>i!==seat);
@@ -431,9 +460,14 @@ export function session(identity) {
       who=name; room=selected;
       touch(room,who);
       const s=load(room);
-      return {...view(s),you:{...mine(s,who),token}};
+      if(args.compact)return {project:room,version:s.version,brief:brief(s),you:{...mine(s,who),token}};
+      return {...view(s),brief:brief(s),you:{...mine(s,who),token}};
     }
     check(who,'ابدأ بـ brain_join');
+    if(tool==='memory'){
+      const s=load(room); bound(s); touch(room,who);
+      return recall(s,args);
+    }
     if(tool==='sync') {
       const end=Date.now()+Math.min(30,Math.max(0,Number(args.wait)||0))*1000;
       let s=load(room), waited=false;
@@ -454,6 +488,22 @@ export function session(identity) {
     const result=change(room,s=>{
       bound(s);
       switch(tool) {
+        case 'checkpoint': {
+          const t=active(s,args.key,who);
+          const delta=checkpoint(s,t,args);
+          event(s,who,(t.available?'أتيح للاستلام':'تحديث')+' · '+t.key+'\n'+delta,null,'task');
+          return {key:t.key,available:t.available,version:s.version+1};
+        }
+        case 'resume': {
+          const t=active(s,args.key);
+          check(t.available && t.owner!==who,'المهمة غير متاحة للاستلام');
+          for(const l of s.links)if(l.target===t.key&&l.status==='pending'&&task(s,l.source).owner===who)l.status='rejected';
+          const old=t.owner;
+          t.owner=who; t.updated=s.version+1;
+          delete t.receipt; delete t.available;
+          event(s,who,'استلم المهمة '+t.key+' من '+old,null,'task');
+          return {task:t.key,memo:t.memo,design:t.design,needInputs:true};
+        }
         case 'claim': return start(s,who,args);
         case 'say': return say(s,who,args);
         case 'design': return submit(s,who,args);

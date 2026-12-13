@@ -436,3 +436,20 @@ pre[dir=rtl]{font-family:var(--ui);font-size:14px}
  .eyebrow{font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){.signals{display:none}.door:is(:hover,:focus-visible) .door-ic{transform:none}}
+
+#room[data-view=memory] #view-memory{display:block}
+#view-memory{min-width:0;padding-bottom:32px}
+.mem-title,.mem-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mem-title{justify-content:space-between;margin:8px 0 12px}
+.mem-title h2{font:700 29px/1.4 var(--title)}
+.mem-title label{font-weight:700;margin-inline-end:auto}
+.mem-tip,#mem-doc,.mem-offer p{color:var(--t2);font:400 15px/1.85 var(--ui);overflow-wrap:anywhere}
+#preferences{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:18px 0;margin:0 0 22px;border-bottom:1px solid var(--line)}
+#preferences label{display:grid;gap:8px;font-size:14px}
+#preferences textarea{width:100%;min-height:104px}
+.mem-actions{grid-column:1/-1}
+.mem-offer,#mem-doc{background:var(--bg-well);border-radius:16px;border:1px solid var(--line);padding:18px;margin-top:14px}
+.mem-offer{border-inline-start:3px solid var(--accent-fill)}
+.mem-offer p{margin:6px 0 12px}
+#mem-doc{white-space:pre-wrap;color:var(--t1);unicode-bidi:plaintext;max-height:55vh;overflow:auto}
+@media(max-width:640px){#preferences{grid-template-columns:minmax(0,1fr)}#nav button{padding-inline:7px;font-size:13px}}

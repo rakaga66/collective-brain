@@ -19,7 +19,7 @@ async def main(root):
             init = await session.initialize()
             tools = (await session.list_tools()).tools
             assert init.server_info.name == 'collective-brain', init.server_info.name
-            assert len(tools) == 10
+            assert len(tools) == 13
             async def invoke(tool, **args):
                 result = await session.call_tool('brain_'+tool,args)
                 assert not result.is_error, result
@@ -37,7 +37,7 @@ async def main(root):
         await b('accept', id=offer['id'])
         result=await b('inputs', key='page')
         assert result['inputs']['primary']=='#263ae2'
-        print('PASS MCP SDK / started by its own path / 10 tools / no default project / 2 sessions / mapped input')
+        print('PASS MCP SDK / started by its own path / 13 tools / no default project / 2 sessions / mapped input')
 
 if __name__ == '__main__':
     with tempfile.TemporaryDirectory() as root:

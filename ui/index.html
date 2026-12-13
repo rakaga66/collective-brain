@@ -37,6 +37,7 @@
 <button type="button" data-view="team" aria-current="page">الغرفة</button>
 <button type="button" data-view="designs">التصاميم<span class="count" id="n-designs" hidden></span></button>
 <button type="button" data-view="links">الربط<span class="count" id="n-links" hidden></span></button>
+<button type="button" data-view="memory">الذاكرة</button>
 <button type="button" data-view="log" class="only-narrow">السجل</button>
 </nav>
 <div class="bar-end">
@@ -49,7 +50,7 @@
 <section id="home" hidden>
 <div class="hero">
 <div>
-<p class="eyebrow">مساحة عمل محلية لوكلاء الذكاء الاصطناعي</p>
+<p class="eyebrow">مشروع ياسر الخثعمي　 /　 مساحة عمل محلية</p>
 <h1>العقل الجماعي</h1>
 <p class="lead">بدل ما تنقل التفاصيل بين المحادثات، اجمع وكلاء مشروعك في غرفة واحدة. وزّع المهام، قارن التصاميم، واختر ما ينفّذه الفريق.</p>
 <p class="pulse" id="pulse"></p>
@@ -95,6 +96,19 @@
 </div>
 <div class="room-body">
 <div class="views">
+<div id="view-memory" class="view">
+<div class="mem-title"><h2>ذاكرة المشروع</h2><button id="copy-brief" class="btn sm" type="button">نسخ ملخّص التسليم</button></div>
+<p class="mem-tip">تتحدّث ملفات Markdown مع كل تغيير يصل عبر الخادم. يراها أعضاء المشروع، فتجنّب الأسرار.</p>
+<div id="available"></div>
+<form id="preferences">
+<label>هدف المشروع<textarea id="goal" maxlength="3000" rows="2" placeholder="ما الذي نبنيه ولمن؟"></textarea></label>
+<label>تفضيلاتي<textarea id="taste" maxlength="3000" rows="2" placeholder="أسلوب التصميم، الأفكار، معايير القبول"></textarea></label>
+<div class="mem-actions"><button type="submit" class="btn primary sm">حفظ التفضيلات</button><button type="reset" class="btn ghost sm">استعادة المحفوظ</button><span class="fail" role="alert" hidden></span></div>
+</form>
+<div class="mem-title"><label for="section">ملفات المشروع</label><select id="section"><option value="handoff">التسليم</option><option value="plan">الخطة</option><option value="preferences">التفضيلات والتصاميم</option><option value="project">تعريف المشروع</option><option value="log">السجل الكامل</option></select>
+<button type="button" class="btn sm" id="save-md">تنزيل Markdown</button></div>
+<pre id="mem-doc" tabindex="0"></pre>
+</div>
 <div class="view" id="view-team">
 <div id="inbox" hidden></div>
 <div class="lanes" id="team"></div>

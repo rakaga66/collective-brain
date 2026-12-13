@@ -4,6 +4,7 @@
 // whatever holds the port reports, and another program on the port is left alone.
 import {spawn} from 'node:child_process';
 import net from 'node:net';
+import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {build} from './build.mjs';
 
@@ -43,7 +44,7 @@ async function run() {
   }
   if(state?.other) return 'Port '+port+' is used by another program, so the board was not started. Set BRAIN_PORT to a free port and run this again.';
   let replaced=null;
-  if(state && state.build!==build) {
+  if(state && (state.build!==build || (state.mcp && path.resolve(state.mcp)!==fileURLToPath(new URL('./brain-mcp.mjs',import.meta.url))))) {
     try {
       await fetch(url+'/api/brain/stop',{method:'POST',headers:{origin:url,'content-type':'application/json'},
         body:JSON.stringify({build:state.build}),signal:AbortSignal.timeout(3000)});

@@ -1,6 +1,6 @@
 {
   "name": "collective-brain",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "private": true,
   "type": "module",
   "description": "One local board and one MCP server that let separate agent sessions work as a team: tasks, design comparison, and linked outputs.",

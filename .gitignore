@@ -1,0 +1,11 @@
+node_modules/
+.brain-handoffs/
+*.db
+*.db-*
+.env
+.env.*
+*.pem
+*.key
+__pycache__/
+*.pyc
+*.log

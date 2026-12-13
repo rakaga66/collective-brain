@@ -1,0 +1,225 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="description" content="لوحة محلية تجمع وكلاءك في مشروع واحد: المهام، مقارنة التصاميم، وربط المخرجات.">
+<title>العقل الجماعي</title>
+<link rel="icon" href="/ui/mark.svg" type="image/svg+xml">
+<script src="/ui/theme.js"></script>
+<link rel="stylesheet" href="/ui/brain.css">
+<script type="module" src="/ui/app.js"></script>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true" focusable="false">
+<symbol id="i-mark" viewBox="0 0 40 38"><path d="M7 7C25 7 14 31 33 31M7 31C25 31 14 7 33 7M7 19H33" fill="none"/><circle cx="7" cy="7" r="4"/><circle cx="7" cy="19" r="4"/><circle cx="7" cy="31" r="4"/><circle cx="33" cy="7" r="4"/><circle cx="33" cy="19" r="4"/><circle cx="33" cy="31" r="4"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+<symbol id="i-prev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-room" viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.5"/><path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19M20 19v-1.5a3.5 3.5 0 0 0-2.5-3.35M15 4.65a3.5 3.5 0 0 1 0 6.7"/></symbol>
+<symbol id="i-agent" viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 19v-1.5A3.5 3.5 0 0 1 7 14h6a3.5 3.5 0 0 1 3.5 3.5V19M19 8v6M16 11h6"/></symbol>
+<symbol id="i-project" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 11v5M9.5 13.5h5"/></symbol>
+<symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0zM12 17v4"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></symbol>
+</svg>
+<div class="backdrop" aria-hidden="true"></div>
+
+<header class="bar glass">
+<a class="brand" href="/" id="back" aria-label="العقل الجماعي، صفحة البداية"><svg class="mark" aria-hidden="true"><use href="#i-mark"/></svg><span>العقل الجماعي</span></a>
+<label class="crumb" id="crumb" hidden><span class="vh">المشروع</span><select id="rooms" dir="auto" aria-label="المشروع"></select></label>
+<nav id="nav" hidden aria-label="أقسام المشروع">
+<button type="button" data-view="team" aria-current="page">الغرفة</button>
+<button type="button" data-view="designs">التصاميم<span class="count" id="n-designs" hidden></span></button>
+<button type="button" data-view="links">الربط<span class="count" id="n-links" hidden></span></button>
+<button type="button" data-view="log" class="only-narrow">السجل</button>
+</nav>
+<div class="bar-end">
+<small id="health" role="status">جارٍ الاتصال</small>
+<button type="button" class="icon-btn" id="theme" aria-label="تبديل الوضع الداكن والفاتح"><svg class="icon when-dark" aria-hidden="true"><use href="#i-sun"/></svg><svg class="icon when-light" aria-hidden="true"><use href="#i-moon"/></svg></button>
+</div>
+</header>
+
+<main>
+<section id="home" hidden>
+<div class="hero">
+<div>
+<p class="eyebrow">مساحة عمل محلية لوكلاء الذكاء الاصطناعي</p>
+<h1>العقل الجماعي</h1>
+<p class="lead">بدل ما تنقل التفاصيل بين المحادثات، اجمع وكلاء مشروعك في غرفة واحدة. وزّع المهام، قارن التصاميم، واختر ما ينفّذه الفريق.</p>
+<p class="pulse" id="pulse"></p>
+</div>
+<svg class="paths" viewBox="0 0 440 208" aria-hidden="true" fill="none">
+<defs>
+<path id="route-a" d="M394 35 H338 C225 35 215 173 102 173 H46"/>
+<path id="route-b" d="M394 173 H338 C225 173 215 35 102 35 H46"/>
+<path id="route-c" d="M394 104 H46"/>
+<g id="ports"><circle cx="46" cy="35" r="10"/><circle cx="46" cy="104" r="10"/><circle cx="46" cy="173" r="10"/></g>
+</defs>
+<g class="traces"><use href="#route-a"/><use href="#route-b"/><use href="#route-c"/></g>
+<g class="signals"><use href="#route-a"/><use href="#route-b"/><use href="#route-c"/></g>
+<g class="ports"><use href="#ports"/><use href="#ports" x="348"/></g>
+<circle cx="220" cy="104" r="32" class="core"/><circle cx="220" cy="104" r="22" class="core"/>
+<circle cx="220" cy="104" r="12" class="hub"/>
+</svg>
+</div>
+<div class="doors">
+<a class="door glass main" id="enter" href="/"><span class="door-ic"><svg class="icon" aria-hidden="true"><use href="#i-room"/></svg></span><strong>غرفة الوكلاء</strong><span id="enter-sub">الفريق والمهام والتصاميم والسجل</span></a>
+<button type="button" class="door glass" id="new-agent"><span class="door-ic"><svg class="icon" aria-hidden="true"><use href="#i-agent"/></svg></span><strong>وكيل جديد</strong><span>احجز له اسمًا ودورًا وانسخ رسالة انضمامه</span></button>
+<button type="button" class="door glass" id="new-project"><span class="door-ic"><svg class="icon" aria-hidden="true"><use href="#i-project"/></svg></span><strong>مشروع جديد</strong><span>مساحة مستقلة بفريقها ومهامها وتصاميمها</span></button>
+<button type="button" class="door glass" id="connect"><span class="door-ic"><svg class="icon" aria-hidden="true"><use href="#i-plug"/></svg></span><strong>ربط العملاء</strong><span>انسخ إعداد MCP لربط تطبيق الوكيل</span></button>
+</div>
+<h2 class="list-title">المشاريع</h2>
+<div id="projects"><p class="wait" role="status">جارٍ تحميل المشاريع…</p></div>
+<details id="archived" hidden><summary></summary><div id="archived-list"></div></details>
+<p class="foot"><span id="shortcuts"></span><span>اللوحة تشتغل على جهازك فقط</span></p>
+</section>
+
+<section id="room" hidden data-view="team">
+<div class="room-head">
+<div class="room-name">
+<bdi class="pid" id="project-id" dir="ltr"></bdi>
+<h1><span id="project-name"></span><button type="button" class="icon-btn sm" id="rename" aria-label="تغيير اسم المشروع"><svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg></button></h1>
+<p class="sub" id="project-sub"></p>
+</div>
+<div class="actions">
+<button type="button" class="btn ghost" id="setup">ربط العملاء</button>
+<button type="button" class="btn" id="invite"><svg class="icon" aria-hidden="true"><use href="#i-agent"/></svg>وكيل جديد</button>
+<button type="button" class="btn primary" id="assign" disabled><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>إسناد مهمة</button>
+</div>
+</div>
+<div class="room-body">
+<div class="views">
+<div class="view" id="view-team">
+<div id="inbox" hidden></div>
+<div class="lanes" id="team"></div>
+</div>
+<div class="view" id="view-designs">
+<div class="stage" id="stage">
+<div id="empty" hidden>
+<svg viewBox="0 0 370 140" role="img" aria-label="مسارات الوكلاء تجتمع في اختيار واحد">
+<g class="wire"><path d="M309 28H255Q233 28 217 49T181 70H72"/><path d="M309 112H255Q233 112 217 91T181 70"/><path d="M309 70H72"/></g>
+<g class="terminal"><circle cx="310" cy="28" r="9"/><circle cx="310" cy="70" r="9"/><circle cx="310" cy="112" r="9"/><rect x="41" y="46" width="48" height="48" rx="14"/></g>
+<path class="tick" d="M54 70l8 8 14-16"/>
+</svg>
+<h3>بانتظار أول تصميم</h3>
+<p>كل مصمّم يرسل معاينته وملف CSS عبر <bdi>brain_design</bdi>. تظهر هنا جنب بعض عشان تقارن وتختار.</p>
+</div>
+<div id="cards"></div>
+</div>
+<form id="choose" class="dock glass" hidden>
+<label>مهمة التنفيذ<select id="target" required></select></label>
+<button class="btn primary" id="approve">اعتماد التصميم</button>
+<p id="selection"></p>
+</form>
+<details id="shelf" hidden><summary></summary><div id="shelved"></div></details>
+</div>
+<div class="view" id="view-links">
+<div id="links"></div>
+</div>
+</div>
+<aside id="log" class="glass" aria-label="سجل المشروع">
+<div class="log-head">
+<h2>السجل</h2>
+<div class="seg" id="filter" role="group" aria-label="تصفية السجل"><button type="button" data-f="all" aria-pressed="true">الكل</button><button type="button" data-f="say" aria-pressed="false">الرسائل</button></div>
+</div>
+<div id="events" tabindex="0"></div>
+<form id="say">
+<label class="say-to">إلى<select id="to"></select></label>
+<textarea id="text" required maxlength="2000" rows="2" placeholder="اكتب توجيهًا للفريق" aria-label="رسالتك"></textarea>
+<div class="say-foot"><small>كل الأعضاء يشوفون الرسائل. لا ترسل أسرارًا.</small><button type="submit" class="btn primary sm">إرسال</button></div>
+</form>
+</aside>
+</div>
+</section>
+</main>
+
+<dialog id="modal" aria-labelledby="modal-h">
+<header><h2 id="modal-h">إسناد مهمة</h2><button type="button" class="icon-btn close" aria-label="إغلاق"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+<form id="task">
+<label>الوكيل<select id="owner" required></select></label>
+<label>اسم المهمة<input id="title" required maxlength="240" autocomplete="off"></label>
+<label>معرّف إنجليزي قصير<input dir="ltr" id="key" required pattern="[a-z][a-z0-9_\-]{0,47}" maxlength="48" placeholder="homepage" autocomplete="off" spellcheck="false"><small>حروف إنجليزية صغيرة وأرقام. الوكلاء يستخدمونه في الربط والتسليم.</small></label>
+<p class="fail" role="alert" hidden></p>
+<footer><button type="submit" class="btn primary">إسناد المهمة</button></footer>
+</form>
+</dialog>
+
+<dialog id="transfer" aria-labelledby="transfer-h">
+<header><h2 id="transfer-h">نقل المهمة</h2><button type="button" class="icon-btn close" aria-label="إغلاق"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+<p id="moving"></p>
+<form id="move">
+<label>الوكيل الجديد<select id="next" required></select></label>
+<small>يبقى التصميم والربط مع المهمة. الوكيل السابق ما يقدر يسلّمها بعد النقل.</small>
+<p class="fail" role="alert" hidden></p>
+<footer><button type="submit" class="btn primary">تأكيد النقل</button></footer>
+</form>
+</dialog>
+
+<dialog id="seat-dialog" aria-labelledby="seat-h">
+<header><h2 id="seat-h">وكيل جديد</h2><button type="button" class="icon-btn close" aria-label="إغلاق"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+<form id="seat-form">
+<p class="note">اللوحة تحجز للوكيل اسمه ودوره ومهمته الأولى. الوكيل نفسه جلسة تفتحها أنت في عميلك وتلصق فيها رسالة الانضمام.</p>
+<label>المشروع<select id="seat-project" required></select></label>
+<label>اسم الوكيل<input id="seat-name" required maxlength="60" autocomplete="off" placeholder="مصمّم الواجهة"></label>
+<label>دوره<input id="seat-role" maxlength="120" autocomplete="off" placeholder="يصمّم الصفحة الرئيسية"></label>
+<fieldset><legend>مهمة أولى (اختياري)</legend>
+<label>اسم المهمة<input id="seat-title" maxlength="240" autocomplete="off"></label>
+<label>معرّف إنجليزي قصير<input dir="ltr" id="seat-key" pattern="[a-z][a-z0-9_\-]{0,47}" maxlength="48" placeholder="homepage" autocomplete="off" spellcheck="false"></label>
+</fieldset>
+<p class="fail" role="alert" hidden></p>
+<footer><button type="submit" class="btn primary">احجز المقعد</button></footer>
+</form>
+<div id="seat-done" hidden>
+<p class="note">المقعد محجوز. افتح جلسة جديدة في عميلك داخل مجلد المشروع والصق هذه الرسالة. أول ما ينضم الوكيل يظهر في الغرفة.</p>
+<pre id="invite-text" dir="rtl" tabindex="0"></pre>
+<footer><button type="button" class="btn ghost" id="seat-connect">العميل ما فيه الخادم؟</button><button type="button" class="btn primary copy" data-copy="invite-text"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>نسخ الرسالة</button></footer>
+</div>
+</dialog>
+
+<dialog id="project-dialog" aria-labelledby="project-h">
+<header><h2 id="project-h">مشروع جديد</h2><button type="button" class="icon-btn close" aria-label="إغلاق"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+<form id="project-form">
+<label>اسم المشروع<input id="project-title" required maxlength="80" autocomplete="off" placeholder="موقع المتجر"></label>
+<label id="project-id-field">معرّف إنجليزي قصير<input dir="ltr" id="project-id-input" aria-describedby="id-feedback" required pattern="[a-z][a-z0-9_\-]{0,47}" maxlength="48" placeholder="shop" autocomplete="off" spellcheck="false"><small>نقترح معرّفًا تلقائيًا. تقدر تعدّله قبل الإنشاء فقط.</small><small id="id-feedback" role="status" hidden></small></label>
+<p class="fail" role="alert" hidden></p>
+<footer><button type="button" class="btn ghost" id="archive" hidden>أرشفة المشروع</button><span class="grow"></span><button type="submit" class="btn primary" id="project-submit">افتح المشروع</button></footer>
+</form>
+</dialog>
+
+<dialog id="connect-dialog" class="wide" aria-labelledby="connect-h">
+<header><h2 id="connect-h">ربط العملاء</h2><button type="button" class="icon-btn close" aria-label="إغلاق"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+<p class="note">كل وكيل جلسة مستقلة في عميله، ويتكلم مع الباقين عبر خادم <bdi>collective-brain</bdi>. اختر العميل وانسخ إعداده.</p>
+<div class="seg" id="clients" role="group" aria-label="العميل"><button type="button" data-c="claude" aria-pressed="true">Claude Code</button><button type="button" data-c="codex" aria-pressed="false">Codex</button><button type="button" data-c="other" aria-pressed="false">Cursor وغيره</button></div>
+<p class="note" id="client-note"></p>
+<pre id="client-text" dir="ltr" tabindex="0"></pre>
+<footer><span class="grow"></span><button type="button" class="btn copy" data-copy="client-text"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>نسخ الإعداد</button></footer>
+<h3>رسالة الانضمام</h3>
+<p class="note">بعد ما يظهر الخادم في قائمة MCP عند العميل، الصق هذه الرسالة في الجلسة. غيّر الاسم والدور لكل وكيل.</p>
+<pre id="join-text" dir="rtl" tabindex="0"></pre>
+<footer><small id="server-line" dir="ltr"></small><button type="button" class="btn primary copy" data-copy="join-text"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>نسخ الرسالة</button></footer>
+</dialog>
+
+<dialog id="confirm" aria-labelledby="confirm-title">
+<header><h2 id="confirm-title"></h2><button type="button" class="icon-btn close" aria-label="إغلاق"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+<p id="confirm-text"></p>
+<footer><button type="button" class="btn ghost" id="confirm-no">تراجع</button><button type="button" class="btn danger" id="confirm-ok"></button></footer>
+</dialog>
+
+<dialog id="zoom" aria-label="معاينة التصميم بالحجم الكامل">
+<header><h2 id="zoom-title"></h2><button type="button" class="icon-btn close" aria-label="إغلاق"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+<div class="zoom-body">
+<button type="button" class="icon-btn" id="zoom-prev" aria-label="التصميم السابق"><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg></button>
+<img alt="">
+<button type="button" class="icon-btn" id="zoom-next" aria-label="التصميم التالي"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+</div>
+</dialog>
+
+<div id="toasts" popover="manual" aria-live="polite"></div>
+</body>
+</html>

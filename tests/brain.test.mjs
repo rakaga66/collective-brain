@@ -307,7 +307,7 @@ test('project naming, stable identity, presence, seats and owner tools', {timeou
   await c('say',{to:'راكان',text:'أي لون أعتمد؟'});
   await assert.rejects(c('say',{to:'مجهول',text:'x'}));
   const asked=(await web.board('shop')).events.at(-1);
-  assert.equal(asked.to,'ياسر الخثعمي');
+  assert.equal(asked.to,'راكان الزهراني');
   assert.equal(asked.kind,'say');
   // «you»: what waits for this agent
   await lost('claim',{key:'palette',title:'الألوان'});
@@ -359,7 +359,7 @@ test('project naming, stable identity, presence, seats and owner tools', {timeou
   // a question to the owner outlives the last page of events, until he answers that agent
   for(let i=0;i<105;i++) await lost('say',{text:'ضجيج '+i});
   const far=await web.board('shop');
-  assert.ok(!far.events.some(e=>e.to==='ياسر الخثعمي'));
+  assert.ok(!far.events.some(e=>e.to==='راكان الزهراني'));
   assert.deepEqual(far.asks.map(e=>e.text),['أي لون أعتمد؟']);
   assert.ok((await web.post({project:'shop',action:'say',to:'جيم',text:'الأزرق'})).ok);
   assert.equal((await web.board('shop')).asks.length,0);

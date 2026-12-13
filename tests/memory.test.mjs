@@ -34,8 +34,8 @@ test('project memory, recovery after exit, controlled transfer, preferences and 
  assert.match(read('PROJECT'),/ui\/index.html/);
  assert.match(read('PREFERENCES'),/خط عربي واضح/);
  assert.match(read('LOG'),/انتظر مراجعة العرض/);
- assert.match(read('LOG'),/ياسر الخثعمي/);
- assert.doesNotMatch(read('LOG'),/راكان/);
+ assert.match(read('LOG'),/راكان الزهراني/);
+ assert.doesNotMatch(read('LOG'),/راكان ·/);
  assert.ok(!read('HANDOFF').includes(initial.you.token));
  const later=execFileSync(process.execPath,['--input-type=module','-e',"import {session} from './brain.mjs'; console.log((await session('cold')('join',{project:'guide',name:'cold'})).brief)"],{cwd:path.resolve(import.meta.dirname,'..'),encoding:'utf8'});
  assert.match(later,/اختبار الهاتف/);
@@ -47,7 +47,7 @@ test('project memory, recovery after exit, controlled transfer, preferences and 
  const other=await c('join',{name:'next',project:'different'});
  assert.ok(!other.brief.includes('الهاتف'));
  await assert.rejects(c('memory',{section:'../guide'}));
- await assert.rejects(a('join',{name:'ياسر الخثعمي',project:room}));
+ await assert.rejects(a('join',{name:'راكان الزهراني',project:room}));
 });
 test('approved style is recalled with exact CSS without auto-approval',async()=>{
  const design=session('design'),dev=session('dev');

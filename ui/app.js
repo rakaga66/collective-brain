@@ -2,7 +2,7 @@
 // means the same). Everything shown is read from /api/brain; every change is one POST the server validates.
 const $=id=>document.getElementById(id);
 const SVG='http://www.w3.org/2000/svg';
-const OWNER='ياسر الخثعمي';
+const OWNER='راكان الزهراني';
 const params=new URLSearchParams(location.search);
 const project=params.get('project')||params.get('room')||'';
 const store={

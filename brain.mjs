@@ -12,7 +12,7 @@ const base=path.dirname(path.dirname(portable));
 
 // A project is stored under the key «room», its first name: clients written then still send that word, and data
 // from then is read as it is. So every field added since is optional and nothing already written is renamed.
-const OWNER='ياسر الخثعمي', SYSTEM='النظام';
+const OWNER='راكان الزهراني', SYSTEM='النظام';
 const hash = value => createHash('sha256').update(value).digest('hex');
 // The workspace is the folder an agent works in: its client starts this process there. The files an agent names (a
 // preview, a stylesheet, a page) are read from it and its handoffs are written in it. A session opened in a

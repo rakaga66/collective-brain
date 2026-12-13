@@ -41,7 +41,7 @@ with tempfile.TemporaryDirectory() as folder, ExitStack() as stack:
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(url)
-    expect(page.locator('.eyebrow')).to_contain_text('ياسر الخثعمي')
+    expect(page.locator('.eyebrow')).to_contain_text('راكان الزهراني')
     page.click('#connect')
     if portable:expect(page.locator('#client-text')).to_contain_text('Runtime/node/node.exe')
     page.goto(url+'/?project=campus#memory')

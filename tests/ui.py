@@ -231,7 +231,7 @@ with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
     expect(page.locator('.entry').last).to_contain_text('طبّق التصميم المعتمد')
     assert b('sync')['events'][-1]['to']=='باء'
     # an agent asks the owner: it waits in «بانتظارك» until he answers that agent, or marks it read
-    b('say',to='ياسر الخثعمي',text='أعتمد الخط العريض؟')
+    b('say',to='راكان الزهراني',text='أعتمد الخط العريض؟')
     expect(page.locator('#inbox .ask')).to_have_count(1)
     expect(page.locator('#inbox .ask')).to_contain_text('أعتمد الخط العريض؟')
     page.click('#inbox .ask .btn')
@@ -239,7 +239,7 @@ with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
     page.fill('#text','إيه اعتمده')
     page.keyboard.press('Enter')
     expect(page.locator('#inbox .ask')).to_have_count(0)
-    a('say',to='ياسر الخثعمي',text='أبدأ بالألوان؟')
+    a('say',to='راكان الزهراني',text='أبدأ بالألوان؟')
     expect(page.locator('#inbox .ask')).to_have_count(1)
     page.click('#inbox h2 .text-btn')
     expect(page.locator('#inbox')).to_be_hidden()
@@ -332,7 +332,7 @@ with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
     wide = client('A'*30+'ب'*30)
     wide('claim',key='k'+'x'*47,title='ع'*240)
     wide('say',text='م'*2000)
-    wide('say',to='ياسر الخثعمي',text='س'*2000)
+    wide('say',to='راكان الزهراني',text='س'*2000)
     expect(page.locator('#inbox .ask')).to_have_count(1)
     assert page.locator('#inbox .ask p').bounding_box()['height']<120
     assert fits(),'desktop with long data'
